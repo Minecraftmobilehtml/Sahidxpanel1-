@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: sahid-modz-store
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 run_all.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9

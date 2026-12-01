@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SAHID MODZ STORE — Customer App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top center, #131c36 0%, #090d16 50%, #05070d 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      padding-bottom: 84px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-card {
+      background: rgba(17, 24, 39, 0.8);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .bottom-nav-btn.active { color: #818cf8; }
+    .bottom-nav-btn.active .nav-pill {
+      background: rgba(99, 102, 241, 0.18);
+      border-color: rgba(99, 102, 241, 0.45);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500/30">
+  <div id="toast-container" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-40 app-card border-b border-slate-800/80">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+          <i data-lucide="shopping-cart" class="w-4 h-4 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">SAHID MODZ STORE</h1>
+            <button id="net-status-btn" type="button" class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">ONLINE</button>
+          </div>
+          <p id="tg-user-label" class="text-[11px] text-slate-400 truncate">Welcome back!</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="tier-badges" class="hidden sm:flex items-center gap-1"></div>
+        <button id="header-wallet-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700/80 transition text-xs sm:text-sm font-bold">
+          <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span id="header-balance" class="text-emerald-300">₹0.00</span>
+          <span class="text-indigo-400">+</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-3xl mx-auto px-4 py-4 space-y-4">
+    <!-- TAB 1: HOME / STORE -->
+    <section id="view-store" class="space-y-4">
+      <div class="app-card rounded-2xl p-4 space-y-2.5 border-l-4 border-l-indigo-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-indigo-300">🎮 Premium Game Keys &amp; Panels</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">24/7 Auto</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-300">
+          <div>👤 Instant Auto-Delivery</div>
+          <div>💯 100% Safe &amp; Verified</div>
+          <div>📊 Wholesale &amp; VIP Rates</div>
+          <div>🇮🇳 Trusted Indian Store</div>
+        </div>
+      </div>
+
+      <div class="app-card rounded-2xl p-3.5 space-y-3">
+        <div id="category-filters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- TAB 2: ADD BALANCE -->
+    <section id="view-wallet" class="hidden space-y-4">
+      <div class="app-card rounded-2xl p-4 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="wallet" class="w-4 h-4 text-indigo-400"></i> Wallet Top-Up
+          </h2>
+          <p class="text-xs text-slate-400">Razorpay · Debit/Credit Cards · VC Gateway · Paytm QR</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="gateway-selector">
+          <button type="button" data-gw="razorpay" class="gw-card text-center p-2.5 rounded-xl border border-indigo-500 bg-indigo-500/15 transition">
+            <i data-lucide="zap" class="w-4 h-4 text-indigo-400 mx-auto mb-1"></i>
+            <div class="text-[11px] font-bold text-white">Razorpay</div>
+            <div class="text-[10px] text-slate-400">UPI / Bank</div>
+          </button>
+
+          <button type="button" data-gw="cards" class="gw-card text-center p-2.5 rounded-xl border border-slate-700/80 bg-slate-800/50 transition">
+            <i data-lucide="credit-card" class="w-4 h-4 text-sky-400 mx-auto mb-1"></i>
+            <div class="text-[11px] font-bold text-white">Cards</div>
+            <div class="text-[10px] text-slate-400">Visa / MC</div>
+          </button>
+
+          <button type="button" data-gw="vc" class="gw-card text-center p-2.5 rounded-xl border border-slate-700/80 bg-slate-800/50 transition">
+            <i data-lucide="qr-code" class="w-4 h-4 text-violet-400 mx-auto mb-1"></i>
+            <div class="text-[11px] font-bold text-white">VC Gateway</div>
+            <div class="text-[10px] text-slate-400">Auto UPI QR</div>
+          </button>
+
+          <button type="button" data-gw="paytm" class="gw-card text-center p-2.5 rounded-xl border border-slate-700/80 bg-slate-800/50 transition">
+            <i data-lucide="scan-line" class="w-4 h-4 text-emerald-400 mx-auto mb-1"></i>
+            <div class="text-[11px] font-bold text-white">Paytm QR</div>
+            <div class="text-[10px] text-slate-400">Scan &amp; UTR</div>
+          </button>
+        </div>
+
+        <div>
+          <div class="grid grid-cols-4 gap-2 mb-3" id="preset-amounts">
+            <button type="button" data-amt="10" class="amt-pill py-2 rounded-xl bg-slate-800 text-xs font-bold">₹10</button>
+            <button type="button" data-amt="50" class="amt-pill py-2 rounded-xl bg-slate-800 text-xs font-bold">₹50</button>
+            <button type="button" data-amt="100" class="amt-pill py-2 rounded-xl bg-indigo-600 text-xs font-bold">₹100</button>
+            <button type="button" data-amt="200" class="amt-pill py-2 rounded-xl bg-slate-800 text-xs font-bold">₹200</button>
+            <button type="button" data-amt="500" class="amt-pill py-2 rounded-xl bg-slate-800 text-xs font-bold">₹500</button>
+            <button type="button" data-amt="1000" class="amt-pill py-2 rounded-xl bg-slate-800 text-xs font-bold">₹1000</button>
+            <button type="button" data-amt="2000" class="amt-pill py-2 rounded-xl bg-slate-800 text-xs font-bold col-span-2">₹2000</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="deposit-amount-input" type="number" min="1" max="50000" value="100" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm font-semibold focus:outline-none focus:border-indigo-500" placeholder="Custom ₹" />
+            <button id="start-deposit-btn" type="button" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-sm font-bold shadow-lg shadow-indigo-500/25">
+              Pay Now
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="ticket" class="w-4 h-4 text-amber-400"></i> Redeem Promo Code
+        </h3>
+        <div class="flex gap-2">
+          <input id="promo-code-input" type="text" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm uppercase font-semibold focus:outline-none focus:border-amber-500" placeholder="Enter Promo Code" />
+          <button id="redeem-promo-btn" type="button" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">Redeem</button>
+        </div>
+        <div id="recent-txns-mini" class="pt-2 border-t border-slate-800 space-y-1 text-xs text-slate-400"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PROFILE & KEYS -->
+    <section id="view-profile" class="hidden space-y-4">
+      <div class="grid grid-cols-2 gap-3" id="profile-stats-grid"></div>
+      <div class="app-card rounded-2xl p-4">
+        <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+          <i data-lucide="key-round" class="w-4 h-4 text-emerald-400"></i> Your License Vault
+        </h3>
+        <div id="orders-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: VIP & RESELLER -->
+    <section id="view-club" class="hidden space-y-4">
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> VIP Club</h3>
+          <span id="vip-status-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">Not Active</span>
+        </div>
+        <p class="text-xs text-slate-300">Flat 10% OFF on every product (stacks with Reseller) · Priority Support · ₹1,000 Lifetime</p>
+        <button id="upgrade-vip-btn" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-sm">
+          Upgrade to VIP (₹1,000)
+        </button>
+      </div>
+
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white flex items-center gap-2"><i data-lucide="crown" class="w-4 h-4 text-indigo-400"></i> Reseller Panel</h3>
+          <span id="reseller-status-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">Regular</span>
+        </div>
+        <p class="text-xs text-slate-300">Wholesale Reseller Pricing · Min Balance ₹500 · One-time ₹200 setup fee</p>
+        <button id="upgrade-reseller-btn" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold text-sm">
+          Become Reseller (₹200)
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 5: SUPPORT & TUTORIALS -->
+    <section id="view-support" class="hidden space-y-4">
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <h3 class="text-base font-bold text-white flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4 text-emerald-400"></i> Tutorials &amp; Quick Guide</h3>
+        <ol class="text-xs text-slate-300 space-y-1.5 list-decimal list-inside">
+          <li>Top up your wallet via <b>Top-Up</b> (Razorpay, Cards, VC Gateway, or Paytm QR).</li>
+          <li>Open <b>Store</b>, select a category &amp; panel, and tap <b>Buy</b>.</li>
+          <li>Your license key is delivered instantly and saved under <b>Keys</b>.</li>
+        </ol>
+      </div>
+
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <h3 class="text-base font-bold text-white flex items-center gap-2"><i data-lucide="headphones" class="w-4 h-4 text-indigo-400"></i> Support Ticket</h3>
+        <textarea id="ticket-msg-input" rows="3" placeholder="Describe your issue..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-indigo-500"></textarea>
+        <button id="submit-ticket-btn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Submit Ticket</button>
+        <div id="my-tickets-list" class="space-y-2 pt-2 border-t border-slate-800"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom App Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 app-card border-t border-slate-800/90">
+    <div class="max-w-3xl mx-auto px-2 py-1.5 grid grid-cols-5 gap-1">
+      <button type="button" data-tab="store" class="bottom-nav-btn active flex flex-col items-center justify-center py-1 text-slate-400">
+        <span class="nav-pill px-3 py-1 rounded-full border border-transparent"><i data-lucide="gamepad-2" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-semibold mt-0.5">Store</span>
+      </button>
+      <button type="button" data-tab="wallet" class="bottom-nav-btn flex flex-col items-center justify-center py-1 text-slate-400">
+        <span class="nav-pill px-3 py-1 rounded-full border border-transparent"><i data-lucide="credit-card" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-semibold mt-0.5">Top-Up</span>
+      </button>
+      <button type="button" data-tab="profile" class="bottom-nav-btn flex flex-col items-center justify-center py-1 text-slate-400">
+        <span class="nav-pill px-3 py-1 rounded-full border border-transparent"><i data-lucide="key-round" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-semibold mt-0.5">Keys</span>
+      </button>
+      <button type="button" data-tab="club" class="bottom-nav-btn flex flex-col items-center justify-center py-1 text-slate-400">
+        <span class="nav-pill px-3 py-1 rounded-full border border-transparent"><i data-lucide="crown" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-semibold mt-0.5">Club</span>
+      </button>
+      <button type="button" data-tab="support" class="bottom-nav-btn flex flex-col items-center justify-center py-1 text-slate-400">
+        <span class="nav-pill px-3 py-1 rounded-full border border-transparent"><i data-lucide="headphones" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-semibold mt-0.5">Support</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
+    <div id="modal-box" class="app-card rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-slate-700/80"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'sahid_modz_customer_v1';
+    let tgUser = { id: 100001, first_name: 'Guest', username: 'guest' };
+    try {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+          tgUser = tg.initDataUnsafe.user;
+        }
+      }
+    } catch {}
+    document.getElementById('tg-user-label').textContent = `Welcome back, ${tgUser.first_name}!`;
+
+    function getApiBase() {
+      try { return (localStorage.getItem('sahid_api_base') || '').replace(/\/+$/, ''); } catch { return ''; }
+    }
+
+    const FALLBACK_STATE = {
+      balance: 250.0,
+      spent: 0.0,
+      saved: 0.0,
+      isVip: false,
+      isReseller: false,
+      paytmUpi: 'hamida-6041@ptyes',
+      selectedCategory: 'ALL',
+      selectedGateway: 'razorpay',
+      networkConnected: false,
+      products: [
+        { id: 1, category: 'ANDROID NON ROOT PANEL', panel: 'MST PANEL', name: '1 Day', price: 120, resellerPrice: 80, limit: '1 Device', prefix: 'MST', autoGen: true },
+        { id: 2, category: 'ANDROID NON ROOT PANEL', panel: 'MST PANEL', name: '7 Days', price: 450, resellerPrice: 320, limit: '1 Device', prefix: 'MST', autoGen: true },
+        { id: 3, category: 'ANDROID ROOT PANEL', panel: 'DRIP PANEL', name: '7 Days', price: 500, resellerPrice: 360, limit: '1 Device HWID', prefix: 'DRIP', autoGen: true },
+        { id: 4, category: 'PC PANEL', panel: 'TITAN PC', name: '30 Days', price: 1600, resellerPrice: 1200, limit: '1 PC HWID', prefix: 'TITAN', autoGen: true },
+      ],
+      orders: [],
+      transactions: [],
+      tickets: [],
+      promos: { WELCOME50: 50, VIP100: 100 },
+      redeemedPromos: [],
+    };
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...structuredClone(FALLBACK_STATE), ...JSON.parse(raw) } : structuredClone(FALLBACK_STATE);
+      } catch { return structuredClone(FALLBACK_STATE); }
+    }
+    let state = loadLocal();
+    function saveLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
+
+    async function apiCall(path, method = 'GET', body = null) {
+      const base = getApiBase();
+      const url = `${base}${path}`;
+      const opts = { method, headers: { 'Content-Type': 'application/json', 'X-User-Id': String(tgUser.id) } };
+      if (body) opts.body = JSON.stringify({ user_id: tgUser.id, first_name: tgUser.first_name, username: tgUser.username || '', ...body });
+      const res = await fetch(url, opts);
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) throw new Error('Non-JSON response');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function syncFromServer() {
+      try {
+        const data = await apiCall(`/api/customer/bootstrap?user_id=${tgUser.id}`);
+        state.balance = Number(data.user.balance || 0);
+        state.spent = Number(data.user.spent || 0);
+        state.saved = Number(data.user.total_saved || 0);
+        state.isVip = Boolean(data.user.is_vip);
+        state.isReseller = Boolean(data.user.is_reseller);
+        state.paytmUpi = data.paytm_upi || state.paytmUpi;
+        state.products = data.products || state.products;
+        state.orders = data.orders || [];
+        state.transactions = data.transactions || [];
+        state.tickets = data.tickets || [];
+        state.networkConnected = true;
+        renderAll();
+      } catch {
+        state.networkConnected = false;
+        renderAll();
+      }
+    }
+
+    function fmt(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function generateLicenseKey(prefix = 'KEY') {
+      const clean = (prefix || 'KEY').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'KEY';
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const bytes = new Uint8Array(12);
+      crypto.getRandomValues(bytes);
+      let raw = '';
+      for (let i = 0; i < 12; i++) raw += chars[bytes[i] % chars.length];
+      return `${clean}-${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
+    }
+    function getEffectivePrice(p) {
+      const base = state.isReseller && p.resellerPrice > 0 ? p.resellerPrice : p.price;
+      return state.isVip ? Math.round(base * 0.9 * 100) / 100 : base;
+    }
+
+    function showToast(msg, type = 'info') {
+      const cls = type === 'success' ? 'border-emerald-500/50 bg-emerald-950/95 text-emerald-200' : (type === 'error' ? 'border-rose-500/50 bg-rose-950/95 text-rose-200' : 'border-indigo-500/50 bg-slate-900/95 text-slate-100');
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl text-center ${cls}`;
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function copyText(val) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(() => showToast('Copied!', 'success')).catch(() => fallbackCopy(val));
+      } else { fallbackCopy(val); }
+    }
+    function fallbackCopy(val) {
+      const ta = document.createElement('textarea'); ta.value = val; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('Copied!', 'success'); } catch {}
+      ta.remove();
+    }
+
+    function openModal(html) {
+      document.getElementById('modal-box').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeModal() { document.getElementById('modal-backdrop').classList.add('hidden'); }
+    document.getElementById('modal-backdrop').addEventListener('click', e => { if (e.target.id === 'modal-backdrop') closeModal(); });
+
+    document.getElementById('net-status-btn').addEventListener('click', () => {
+      const cur = getApiBase();
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">🌐 Network Server URL</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <p class="text-xs text-slate-400">Enter your HTTPS backend API URL (leave blank for same-origin <code>/api/...</code>).</p>
+        <input id="api-url-input" type="url" value="${esc(cur)}" placeholder="https://your-domain.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs" />
+        <button type="button" id="save-api-url-btn" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Save &amp; Reconnect</button>
+      `);
+      document.getElementById('save-api-url-btn').addEventListener('click', () => {
+        try { localStorage.setItem('sahid_api_base', document.getElementById('api-url-input').value.trim()); } catch {}
+        closeModal();
+        syncFromServer();
+      });
+    });
+
+    function switchTab(tab) {
+      ['store', 'wallet', 'profile', 'club', 'support'].forEach(t => document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.bottom-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      renderAll();
+    }
+    document.querySelectorAll('.bottom-nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.getElementById('header-wallet-btn').addEventListener('click', () => switchTab('wallet'));
+
+    function renderHeader() {
+      document.getElementById('header-balance').textContent = fmt(state.balance);
+      const netBtn = document.getElementById('net-status-btn');
+      netBtn.textContent = state.networkConnected ? 'LIVE API' : 'LOCAL';
+      netBtn.className = state.networkConnected
+        ? 'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+        : 'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+
+      const badges = [];
+      if (state.isReseller) badges.push('<span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">👑 RESELLER</span>');
+      if (state.isVip) badges.push('<span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">🌟 VIP</span>');
+      document.getElementById('tier-badges').innerHTML = badges.join('');
+    }
+
+    function renderStore() {
+      const cats = ['ALL', 'ANDROID NON ROOT PANEL', 'ANDROID ROOT PANEL', 'PC PANEL'];
+      document.getElementById('category-filters').innerHTML = cats.map(c => `
+        <button type="button" data-cat="${esc(c)}" class="cat-pill shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${state.selectedCategory === c ? 'bg-indigo-600 text-white' : 'bg-slate-800/80 text-slate-300'}">${c === 'ALL' ? 'All Panels' : esc(c)}</button>
+      `).join('');
+      document.querySelectorAll('.cat-pill').forEach(b => b.addEventListener('click', () => { state.selectedCategory = b.dataset.cat; renderStore(); }));
+
+      const list = state.selectedCategory === 'ALL' ? state.products : state.products.filter(p => p.category === state.selectedCategory);
+      document.getElementById('products-grid').innerHTML = list.map(p => {
+        const finalPrice = getEffectivePrice(p);
+        const disc = finalPrice < p.price;
+        return `
+          <div class="app-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-indigo-300">${esc(p.panel)}</span>
+                <span class="text-[10px] font-semibold text-emerald-400">⚡ Instant</span>
+              </div>
+              <div class="text-sm font-bold text-white">${esc(p.name)}</div>
+              <div class="text-[11px] text-slate-400">${esc(p.category)} · ${esc(p.limit)}</div>
+            </div>
+            <div class="pt-2.5 border-t border-slate-800 flex items-center justify-between">
+              <div>
+                ${disc ? `<div class="text-[11px] text-slate-500 line-through">${fmt(p.price)}</div>` : ''}
+                <div class="text-base font-extrabold text-white">${fmt(finalPrice)}</div>
+              </div>
+              <button type="button" data-buy-id="${p.id}" class="buy-btn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Buy</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.querySelectorAll('.buy-btn').forEach(b => b.addEventListener('click', () => handleBuy(Number(b.dataset.buyId))));
+    }
+
+    async function handleBuy(prodId) {
+      const p = state.products.find(x => x.id === prodId);
+      if (!p) return;
+      if (state.networkConnected) {
+        try {
+          const res = await apiCall('/api/customer/buy', 'POST', { product_id: prodId });
+          await syncFromServer();
+          showOrderModal(res.order);
+          return;
+        } catch (err) {
+          showToast(err.message, 'error');
+          if (err.message.toLowerCase().includes('balance')) switchTab('wallet');
+          return;
+        }
+      }
+      const finalPrice = getEffectivePrice(p);
+      if (state.balance < finalPrice) {
+        showToast(`Need ${fmt(finalPrice)}! Please top up.`, 'error');
+        switchTab('wallet');
+        return;
+      }
+      const key = generateLicenseKey(p.prefix);
+      const saved = Math.max(0, p.price - finalPrice);
+      state.balance = Math.round((state.balance - finalPrice) * 100) / 100;
+      state.spent = Math.round((state.spent + finalPrice) * 100) / 100;
+      state.saved = Math.round((state.saved + saved) * 100) / 100;
+      const order = { id: 'ORD_' + Date.now(), product: `${p.panel} (${p.name})`, paid: finalPrice, key, date: new Date().toLocaleString() };
+      state.orders.unshift(order);
+      saveLocal();
+      renderAll();
+      showOrderModal(order);
+    }
+
+    function showOrderModal(order) {
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-emerald-400 flex items-center gap-2"><i data-lucide="check-circle-2" class="w-5 h-5"></i> Order Confirmed</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-1">
+          <div class="flex justify-between"><span class="text-slate-400">Product</span><span class="font-semibold text-white">${esc(order.product)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Paid</span><span class="font-bold text-emerald-400">${fmt(order.paid)}</span></div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-indigo-950/50 border border-indigo-500/40 space-y-2">
+          <div class="text-[10px] uppercase font-bold text-indigo-300">License Key</div>
+          <div class="font-mono text-sm font-bold text-white break-all select-all">${esc(order.key)}</div>
+          <button type="button" id="modal-copy-key" class="w-full py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Copy Key</button>
+        </div>
+      `);
+      document.getElementById('modal-copy-key').addEventListener('click', () => copyText(order.key));
+    }
+
+    document.querySelectorAll('.gw-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.selectedGateway = btn.dataset.gw;
+        document.querySelectorAll('.gw-card').forEach(c => {
+          const active = c.dataset.gw === state.selectedGateway;
+          c.className = `gw-card text-center p-2.5 rounded-xl border transition ${active ? 'border-indigo-500 bg-indigo-500/15' : 'border-slate-700/80 bg-slate-800/50'}`;
+        });
+      });
+    });
+    document.querySelectorAll('.amt-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('deposit-amount-input').value = btn.dataset.amt;
+        document.querySelectorAll('.amt-pill').forEach(b => b.classList.replace('bg-indigo-600', 'bg-slate-800'));
+        btn.classList.replace('bg-slate-800', 'bg-indigo-600');
+      });
+    });
+
+    document.getElementById('start-deposit-btn').addEventListener('click', async () => {
+      const amt = Number(document.getElementById('deposit-amount-input').value);
+      if (!Number.isFinite(amt) || amt < 1 || amt > 50000) return showToast('Enter ₹1 – ₹50,000.', 'error');
+
+      if (state.networkConnected) {
+        try {
+          const data = await apiCall('/api/customer/deposit/create', 'POST', { amount: amt, gateway: state.selectedGateway });
+          if (state.selectedGateway === 'paytm') {
+            openPaytmModal(amt, data.order_id, data.upi_id);
+          } else {
+            openServerGatewayModal(data);
+          }
+          return;
+        } catch (err) {
+          return showToast(err.message, 'error');
+        }
+      }
+
+      if (state.selectedGateway === 'paytm') openPaytmModal(amt, 'PAYTM_' + Date.now(), state.paytmUpi);
+      else openLocalGatewayModal(amt, state.selectedGateway);
+    });
+
+    function openServerGatewayModal(data) {
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">💳 Checkout Ready</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-1">
+          <div class="flex justify-between"><span class="text-slate-400">Amount</span><span class="font-bold text-emerald-400">${fmt(data.amount)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Order ID</span><code>${esc(data.order_id)}</code></div>
+        </div>
+        ${data.checkout_url ? `<a href="${esc(data.checkout_url)}" target="_blank" rel="noopener" class="block text-center w-full py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold">Open Payment Page</a>` : ''}
+        <button type="button" id="srv-verify-btn" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Verify Payment</button>
+      `);
+      document.getElementById('srv-verify-btn').addEventListener('click', async () => {
+        try {
+          const res = await apiCall('/api/customer/deposit/verify', 'POST', { order_id: data.order_id });
+          if (res.status === 'paid') {
+            closeModal();
+            await syncFromServer();
+            showToast(`${fmt(res.amount)} credited!`, 'success');
+          } else {
+            showToast('Payment still pending. Complete checkout and verify again.', 'info');
+          }
+        } catch (err) { showToast(err.message, 'error'); }
+      });
+    }
+
+    function openLocalGatewayModal(amt, gw) {
+      const id = (gw === 'vc' ? 'ORD' : 'plink_') + Math.random().toString(36).slice(2, 10).toUpperCase();
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">${gw === 'cards' ? '💳 Cards' : (gw === 'vc' ? '⚡ VC Gateway' : '⚡ Razorpay')}</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-1">
+          <div class="flex justify-between"><span class="text-slate-400">Amount</span><span class="font-bold text-emerald-400">${fmt(amt)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Order ID</span><code>${esc(id)}</code></div>
+        </div>
+        <button type="button" id="loc-verify-btn" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Verify &amp; Credit ${fmt(amt)}</button>
+      `);
+      document.getElementById('loc-verify-btn').addEventListener('click', () => {
+        state.balance = Math.round((state.balance + amt) * 100) / 100;
+        state.transactions.unshift({ id, amount: amt, gateway: gw.toUpperCase(), status: 'paid', date: new Date().toLocaleTimeString() });
+        saveLocal(); closeModal(); renderAll();
+        showToast(`${fmt(amt)} credited!`, 'success');
+      });
+    }
+
+    function buildMiniQrSvg(seed) {
+      let cells = '', hash = 2166136261;
+      for (let i = 0; i < seed.length; i++) hash = (hash ^ seed.charCodeAt(i)) * 16777619;
+      for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
+        const f = (x < 4 && y < 4) || (x > 10 && y < 4) || (x < 4 && y > 10);
+        const b = f ? ((x === 0 || x === 3 || y === 0 || y === 3 || x === 11 || x === 14 || y === 11 || y === 14 || (x > 0 && x < 3 && y > 0 && y < 3) || (x > 11 && x < 14 && y > 0 && y < 3) || (x > 0 && x < 3 && y > 11 && y < 14)) ? 1 : 0) : (((hash >> ((x + y) % 24)) ^ (x * 7 + y * 13)) & 1);
+        if (b) cells += `<rect x="${x * 10 + 10}" y="${y * 10 + 10}" width="10" height="10" fill="#0f172a"/>`;
+      }
+      return `<svg viewBox="0 0 170 170" class="w-36 h-36 mx-auto rounded-xl bg-white p-2">${cells}</svg>`;
+    }
+
+    function openPaytmModal(amt, orderId, upiId) {
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">📱 Paytm QR Payment</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        ${buildMiniQrSvg(orderId + amt)}
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-1">
+          <div class="flex justify-between"><span class="text-slate-400">Amount</span><span class="font-bold text-emerald-400">${fmt(amt)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">UPI ID</span><code class="text-indigo-300">${esc(upiId)}</code></div>
+        </div>
+        <input id="paytm-utr-input" type="text" placeholder="12-digit UTR / Ref ID" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm" />
+        <button type="button" id="paytm-submit-utr-btn" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Submit UTR</button>
+      `);
+      document.getElementById('paytm-submit-utr-btn').addEventListener('click', async () => {
+        const utr = document.getElementById('paytm-utr-input').value.trim();
+        if (!/^[A-Za-z0-9]{8,30}$/.test(utr)) return showToast('Enter a valid UTR.', 'error');
+        if (state.networkConnected) {
+          try {
+            await apiCall('/api/customer/paytm/utr', 'POST', { order_id: orderId, utr });
+            closeModal(); await syncFromServer();
+            return showToast('UTR submitted for admin approval!', 'success');
+          } catch (err) { return showToast(err.message, 'error'); }
+        }
+        state.transactions.unshift({ id: orderId, amount: amt, gateway: 'Paytm QR', utr, status: 'pending_review', date: new Date().toLocaleTimeString() });
+        saveLocal(); closeModal(); renderAll();
+        showToast('UTR submitted!', 'info');
+      });
+    }
+
+    document.getElementById('redeem-promo-btn').addEventListener('click', async () => {
+      const code = document.getElementById('promo-code-input').value.trim().toUpperCase();
+      if (!code) return;
+      if (state.networkConnected) {
+        try {
+          const res = await apiCall('/api/customer/redeem', 'POST', { code });
+          document.getElementById('promo-code-input').value = '';
+          await syncFromServer();
+          return showToast(`+${fmt(res.amount)} added!`, 'success');
+        } catch (err) { return showToast(err.message, 'error'); }
+      }
+      if (state.redeemedPromos.includes(code) || !state.promos[code]) return showToast('Invalid or already redeemed code.', 'error');
+      const reward = state.promos[code];
+      state.balance = Math.round((state.balance + reward) * 100) / 100;
+      state.redeemedPromos.push(code);
+      document.getElementById('promo-code-input').value = '';
+      saveLocal(); renderAll();
+      showToast(`+${fmt(reward)} added!`, 'success');
+    });
+
+    document.getElementById('upgrade-vip-btn').addEventListener('click', async () => {
+      if (state.networkConnected) {
+        try { await apiCall('/api/customer/upgrade/vip', 'POST', {}); await syncFromServer(); return showToast('VIP activated!', 'success'); }
+        catch (err) { return showToast(err.message, 'error'); }
+      }
+      if (state.isVip) return showToast('Already VIP!', 'info');
+      if (state.balance < 1000) return showToast('Need ₹1,000 balance.', 'error');
+      state.balance -= 1000; state.isVip = true; saveLocal(); renderAll();
+      showToast('VIP activated!', 'success');
+    });
+
+    document.getElementById('upgrade-reseller-btn').addEventListener('click', async () => {
+      if (state.networkConnected) {
+        try { await apiCall('/api/customer/upgrade/reseller', 'POST', {}); await syncFromServer(); return showToast('Reseller activated!', 'success'); }
+        catch (err) { return showToast(err.message, 'error'); }
+      }
+      if (state.isReseller) return showToast('Already Reseller!', 'info');
+      if (state.balance < 500) return showToast('Need ₹500 min balance.', 'error');
+      state.balance -= 200; state.isReseller = true; saveLocal(); renderAll();
+      showToast('Reseller activated!', 'success');
+    });
+
+    document.getElementById('submit-ticket-btn').addEventListener('click', async () => {
+      const msg = document.getElementById('ticket-msg-input').value.trim();
+      if (!msg) return showToast('Type your message.', 'error');
+      if (state.networkConnected) {
+        try {
+          await apiCall('/api/customer/ticket', 'POST', { message: msg });
+          document.getElementById('ticket-msg-input').value = '';
+          await syncFromServer();
+          return showToast('Ticket submitted!', 'success');
+        } catch (err) { return showToast(err.message, 'error'); }
+      }
+      state.tickets.unshift({ id: Date.now() % 10000, message: msg, status: 'Open', created_at: new Date().toLocaleString() });
+      document.getElementById('ticket-msg-input').value = '';
+      saveLocal(); renderAll();
+      showToast('Ticket submitted!', 'success');
+    });
+
+    function renderProfile() {
+      document.getElementById('profile-stats-grid').innerHTML = [
+        { label: 'Balance', val: fmt(state.balance), c: 'text-emerald-400' },
+        { label: 'Orders', val: state.orders.length, c: 'text-indigo-400' },
+        { label: 'Spent', val: fmt(state.spent), c: 'text-sky-400' },
+        { label: 'Saved', val: fmt(state.saved), c: 'text-amber-400' },
+      ].map(s => `<div class="app-card rounded-2xl p-3.5"><div class="text-[11px] text-slate-400">${s.label}</div><div class="text-base font-extrabold ${s.c}">${s.val}</div></div>`).join('');
+
+      const el = document.getElementById('orders-list');
+      el.innerHTML = state.orders.length ? state.orders.map(o => `
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${esc(o.product)}</div>
+            <div class="font-mono text-[11px] text-indigo-300 truncate">${esc(o.key)}</div>
+          </div>
+          <button type="button" data-copy="${esc(o.key)}" class="copy-key-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 text-[11px] font-bold text-white">Copy</button>
+        </div>
+      `).join('') : '<div class="text-xs text-slate-400 text-center py-3">No keys yet.</div>';
+      document.querySelectorAll('.copy-key-btn').forEach(b => b.addEventListener('click', () => copyText(b.dataset.copy)));
+    }
+
+    function renderWalletMini() {
+      const mini = document.getElementById('recent-txns-mini');
+      mini.innerHTML = state.transactions.length ? state.transactions.slice(0, 4).map(t => `
+        <div class="flex justify-between"><span>${esc(t.gateway || 'Deposit')} ${fmt(t.amount)}</span><span class="font-bold">${esc(t.status)}</span></div>
+      `).join('') : '<div>No recent deposits.</div>';
+    }
+
+    function renderClubAndSupport() {
+      document.getElementById('vip-status-pill').textContent = state.isVip ? '🟢 Active' : 'Not Active';
+      document.getElementById('reseller-status-pill').textContent = state.isReseller ? '👑 Reseller' : 'Regular';
+      const tEl = document.getElementById('my-tickets-list');
+      tEl.innerHTML = state.tickets.length ? state.tickets.slice(0, 5).map(t => `
+        <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs">
+          <div class="flex justify-between font-bold"><span>#${t.id}</span><span class="${t.status === 'Open' ? 'text-emerald-400' : 'text-slate-400'}">${esc(t.status)}</span></div>
+          <div class="text-slate-300 mt-0.5">${esc(t.message)}</div>
+        </div>
+      `).join('') : '<div class="text-xs text-slate-500">No tickets yet.</div>';
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderStore();
+      renderProfile();
+      renderWalletMini();
+      renderClubAndSupport();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    renderAll();
+    syncFromServer();
+  </script>
+</body>
+</html>

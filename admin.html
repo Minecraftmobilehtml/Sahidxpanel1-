@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SAHID MODZ STORE — Admin App</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top center, #1a1033 0%, #090d16 50%, #05070d 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+    .app-card {
+      background: rgba(17, 24, 39, 0.82);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .bottom-nav-btn.active { color: #f43f5e; }
+    .bottom-nav-btn.active .nav-pill {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-rose-500/30">
+  <div id="toast-container" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+  <!-- Admin Top Bar -->
+  <header class="sticky top-0 z-40 app-card border-b border-slate-800/80">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-500/25">
+          <i data-lucide="shield-check" class="w-4 h-4 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-extrabold text-white">SAHID ADMIN</h1>
+            <button id="net-status-btn" type="button" class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">LOCAL</button>
+          </div>
+          <p class="text-[11px] text-slate-400">Store Control Terminal</p>
+        </div>
+      </div>
+      <button id="refresh-btn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white flex items-center gap-1.5">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-4 space-y-4">
+    <!-- TAB 1: DASHBOARD & PENDING UTRs -->
+    <section id="view-dash" class="space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="admin-stats-grid"></div>
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="qr-code" class="w-4 h-4 text-amber-400"></i> Pending Paytm QR UTRs</h2>
+        <div id="pending-utr-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PRODUCTS -->
+    <section id="view-products" class="hidden space-y-4">
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">Add Product (Auto Key Gen / API / Manual)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <select id="p-cat" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <option value="ANDROID NON ROOT PANEL">ANDROID NON ROOT PANEL</option>
+            <option value="ANDROID ROOT PANEL">ANDROID ROOT PANEL</option>
+            <option value="PC PANEL">PC PANEL</option>
+          </select>
+          <input id="p-panel" type="text" placeholder="Panel Name (e.g. MST PANEL)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          <input id="p-name" type="text" placeholder="Duration (e.g. 7 Days)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          <input id="p-prefix" type="text" value="SAHID" placeholder="Auto Key Prefix" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white uppercase" />
+          <input id="p-price" type="number" placeholder="User Price (₹)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          <input id="p-rprice" type="number" placeholder="Reseller Price (₹)" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+        </div>
+        <button id="add-prod-btn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Add Product with Auto Key Gen</button>
+      </div>
+
+      <div class="app-card rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-sm font-bold text-white">All Products</h3>
+        <div id="admin-products-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: USERS -->
+    <section id="view-users" class="hidden space-y-4">
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">User Control</h2>
+        <div class="flex gap-2">
+          <input id="u-search" type="text" placeholder="Search User ID or Username..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs" />
+          <button id="u-search-btn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Find</button>
+        </div>
+        <div id="users-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TICKETS & PROMOS -->
+    <section id="view-tickets" class="hidden space-y-4">
+      <div class="app-card rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">Create Promo Code</h2>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <input id="c-code" type="text" placeholder="CODE" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white uppercase" />
+          <input id="c-amt" type="number" placeholder="₹ Reward" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          <input id="c-uses" type="number" value="50" placeholder="Uses" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+        </div>
+        <button id="add-coupon-btn" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">Create Promo Code</button>
+      </div>
+
+      <div class="app-card rounded-2xl p-4 space-y-2.5">
+        <h2 class="text-sm font-bold text-white">Open Support Tickets</h2>
+        <div id="admin-tickets-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: GATEWAYS -->
+    <section id="view-gateways" class="hidden space-y-4">
+      <div class="app-card rounded-2xl p-4 space-y-3 text-xs">
+        <h2 class="text-sm font-bold text-white">Payment Gateway Settings</h2>
+        <div>
+          <label class="block text-slate-400 mb-1">Paytm UPI ID</label>
+          <input id="g-paytm-upi" type="text" value="hamida-6041@ptyes" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">VC Gateway API Key</label>
+          <input id="g-vc-key" type="text" placeholder="VC Gateway API Key" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Razorpay Key ID</label>
+          <input id="g-rp-id" type="text" placeholder="rzp_live_..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+        </div>
+        <button id="save-gateways-btn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold">Save Gateway Settings</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Admin Nav -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 app-card border-t border-slate-800/90">
+    <div class="max-w-4xl mx-auto px-2 py-1.5 grid grid-cols-5 gap-1">
+      <button type="button" data-tab="dash" class="bottom-nav-btn active flex flex-col items-center py-1 text-slate-400">
+        <span class="nav-pill px-3 py-1 rounded-full border border-transparent"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-semibold mt-0.5">Stats</span>
+      </button>
+      <button type="button" data-tab="products" class="bottom-nav-btn flex flex-col items-center py-1 text-slate-400">
+        <span class="nav-pill px-3 py-1 rounded-full border border-transparent"><i data-lucide="package" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-semibold mt-0.5">Products</span>
+      </button>
+      <button type="button" data-tab="users" class="bottom-nav-btn flex flex-col items-center py-1 text-slate-400">
+        <span class="nav-pill px-3 py-1 rounded-full border border-transparent"><i data-lucide="users" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-semibold mt-0.5">Users</span>
+      </button>
+      <button type="button" data-tab="tickets" class="bottom-nav-btn flex flex-col items-center py-1 text-slate-400">
+        <span class="nav-pill px-3 py-1 rounded-full border border-transparent"><i data-lucide="ticket" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-semibold mt-0.5">Tickets</span>
+      </button>
+      <button type="button" data-tab="gateways" class="bottom-nav-btn flex flex-col items-center py-1 text-slate-400">
+        <span class="nav-pill px-3 py-1 rounded-full border border-transparent"><i data-lucide="settings" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-semibold mt-0.5">Gateways</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modal-box" class="app-card rounded-2xl max-w-md w-full p-5 space-y-4"></div>
+  </div>
+
+  <script>
+    function getApiBase() { try { return (localStorage.getItem('sahid_api_base') || '').replace(/\/+$/, ''); } catch { return ''; } }
+    function getAdminKey() { try { return localStorage.getItem('sahid_admin_key') || '8697368652'; } catch { return '8697368652'; } }
+
+    let state = {
+      connected: false,
+      stats: { total_users: 12, total_resellers: 2, total_vip: 3, total_revenue: 14500 },
+      pendingUtrs: [{ order_id: 'PAYTM_DEMO_1', user_id: 100001, amount_inr: 500, utr: '432198765432' }],
+      products: [
+        { id: 1, category: 'ANDROID NON ROOT PANEL', panel: 'MST PANEL', name: '1 Day', price: 120, resellerPrice: 80, autoGen: true, prefix: 'MST', isActive: true },
+        { id: 2, category: 'ANDROID ROOT PANEL', panel: 'DRIP PANEL', name: '7 Days', price: 500, resellerPrice: 360, autoGen: true, prefix: 'DRIP', isActive: true },
+      ],
+      users: [
+        { user_id: 8697368652, first_name: 'SAHIDxPANEL', username: 'SAHIDxPANEL', balance: 999987, is_vip: 1, is_reseller: 1, is_banned: 0 },
+      ],
+      tickets: [{ id: 1, user_id: 100001, message: 'Need help installing APK', status: 'Open' }],
+    };
+
+    async function adminApi(path, method = 'GET', body = null) {
+      const url = `${getApiBase()}${path}`;
+      const opts = { method, headers: { 'Content-Type': 'application/json', 'X-Admin-Key': getAdminKey() } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) throw new Error('Non-JSON response');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function syncAdmin() {
+      try {
+        const data = await adminApi('/api/admin/bootstrap');
+        state.stats = data.stats;
+        state.pendingUtrs = data.pending_utrs || [];
+        state.products = data.products || [];
+        state.users = data.users || [];
+        state.tickets = data.tickets || [];
+        state.connected = true;
+      } catch {
+        state.connected = false;
+      }
+      renderAll();
+    }
+
+    function fmt(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function showToast(msg, type = 'info') {
+      const cls = type === 'success' ? 'border-emerald-500/50 bg-emerald-950/95 text-emerald-200' : (type === 'error' ? 'border-rose-500/50 bg-rose-950/95 text-rose-200' : 'border-indigo-500/50 bg-slate-900/95 text-slate-100');
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl text-center ${cls}`;
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function openModal(html) {
+      document.getElementById('modal-box').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeModal() { document.getElementById('modal-backdrop').classList.add('hidden'); }
+    document.getElementById('modal-backdrop').addEventListener('click', e => { if (e.target.id === 'modal-backdrop') closeModal(); });
+
+    document.getElementById('net-status-btn').addEventListener('click', () => {
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">🌐 Admin Server Connection</h3>
+          <button type="button" onclick="closeModal()" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <input id="adm-api-url" type="url" value="${esc(getApiBase())}" placeholder="https://your-domain.com" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs" />
+        <input id="adm-api-key" type="password" value="${esc(getAdminKey())}" placeholder="Admin Key / Admin ID" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs" />
+        <button type="button" id="save-adm-conn" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Connect</button>
+      `);
+      document.getElementById('save-adm-conn').addEventListener('click', () => {
+        try {
+          localStorage.setItem('sahid_api_base', document.getElementById('adm-api-url').value.trim());
+          localStorage.setItem('sahid_admin_key', document.getElementById('adm-api-key').value.trim());
+        } catch {}
+        closeModal();
+        syncAdmin();
+      });
+    });
+
+    document.getElementById('refresh-btn').addEventListener('click', syncAdmin);
+
+    function switchTab(tab) {
+      ['dash', 'products', 'users', 'tickets', 'gateways'].forEach(t => document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.bottom-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      renderAll();
+    }
+    document.querySelectorAll('.bottom-nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    document.getElementById('add-prod-btn').addEventListener('click', async () => {
+      const payload = {
+        category: document.getElementById('p-cat').value,
+        panel: document.getElementById('p-panel').value.trim(),
+        name: document.getElementById('p-name').value.trim(),
+        prefix: document.getElementById('p-prefix').value.trim().toUpperCase() || 'KEY',
+        price: Number(document.getElementById('p-price').value),
+        reseller_price: Number(document.getElementById('p-rprice').value) || 0,
+      };
+      if (!payload.panel || !payload.name || !payload.price) return showToast('Fill Panel, Duration, and Price.', 'error');
+      if (state.connected) {
+        try { await adminApi('/api/admin/products/add', 'POST', payload); await syncAdmin(); return showToast('Product added!', 'success'); }
+        catch (err) { return showToast(err.message, 'error'); }
+      }
+      state.products.unshift({ id: Date.now(), ...payload, resellerPrice: payload.reseller_price, autoGen: true, isActive: true });
+      renderAll();
+      showToast('Product added locally!', 'success');
+    });
+
+    document.getElementById('add-coupon-btn').addEventListener('click', async () => {
+      const code = document.getElementById('c-code').value.trim().toUpperCase();
+      const amount = Number(document.getElementById('c-amt').value);
+      const uses = Number(document.getElementById('c-uses').value) || 10;
+      if (!code || !amount) return showToast('Enter code and amount.', 'error');
+      if (state.connected) {
+        try { await adminApi('/api/admin/coupons/create', 'POST', { code, amount, uses }); return showToast(`Promo ${code} created!`, 'success'); }
+        catch (err) { return showToast(err.message, 'error'); }
+      }
+      showToast(`Promo ${code} (${fmt(amount)}) created!`, 'success');
+    });
+
+    document.getElementById('save-gateways-btn').addEventListener('click', async () => {
+      const body = {
+        paytm_upi_id: document.getElementById('g-paytm-upi').value.trim(),
+        vc_api_key: document.getElementById('g-vc-key').value.trim(),
+        razorpay_key_id: document.getElementById('g-rp-id').value.trim(),
+      };
+      if (state.connected) {
+        try { await adminApi('/api/admin/settings', 'POST', body); return showToast('Gateway settings saved!', 'success'); }
+        catch (err) { return showToast(err.message, 'error'); }
+      }
+      showToast('Settings saved locally!', 'success');
+    });
+
+    document.getElementById('u-search-btn').addEventListener('click', renderUsers);
+
+    function renderUsers() {
+      const q = document.getElementById('u-search').value.trim().toLowerCase();
+      const filtered = q ? state.users.filter(u => String(u.user_id).includes(q) || (u.username || '').toLowerCase().includes(q)) : state.users;
+      document.getElementById('users-list').innerHTML = filtered.slice(0, 20).map(u => `
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2 text-xs">
+          <div>
+            <div class="font-bold text-white">${esc(u.first_name)} <span class="text-slate-400">(@${esc(u.username || 'none')})</span></div>
+            <div class="text-slate-400">ID: <code>${u.user_id}</code> · Bal: <span class="text-emerald-400 font-bold">${fmt(u.balance)}</span></div>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" data-addbal="${u.user_id}" class="u-add-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">+₹100</button>
+            <button type="button" data-ban="${u.user_id}" class="u-ban-btn px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-bold">${u.is_banned ? 'Unban' : 'Ban'}</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.u-add-btn').forEach(b => b.addEventListener('click', async () => {
+        const uid = Number(b.dataset.addbal);
+        if (state.connected) {
+          try { await adminApi('/api/admin/users/balance', 'POST', { user_id: uid, delta: 100 }); await syncAdmin(); return showToast('+₹100 added!', 'success'); }
+          catch (err) { return showToast(err.message, 'error'); }
+        }
+        const u = state.users.find(x => x.user_id === uid);
+        if (u) { u.balance += 100; renderUsers(); showToast('+₹100 added!', 'success'); }
+      }));
+
+      document.querySelectorAll('.u-ban-btn').forEach(b => b.addEventListener('click', async () => {
+        const uid = Number(b.dataset.ban);
+        if (state.connected) {
+          try { await adminApi('/api/admin/users/toggle_ban', 'POST', { user_id: uid }); await syncAdmin(); return showToast('Updated!', 'success'); }
+          catch (err) { return showToast(err.message, 'error'); }
+        }
+        const u = state.users.find(x => x.user_id === uid);
+        if (u) { u.is_banned = u.is_banned ? 0 : 1; renderUsers(); }
+      }));
+    }
+
+    function renderAll() {
+      const netBtn = document.getElementById('net-status-btn');
+      netBtn.textContent = state.connected ? 'LIVE API' : 'LOCAL';
+      netBtn.className = state.connected
+        ? 'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+        : 'text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+
+      document.getElementById('admin-stats-grid').innerHTML = [
+        { l: 'Users', v: state.stats.total_users, c: 'text-indigo-400' },
+        { l: 'Resellers', v: state.stats.total_resellers, c: 'text-amber-400' },
+        { l: 'VIPs', v: state.stats.total_vip, c: 'text-sky-400' },
+        { l: 'Revenue', v: fmt(state.stats.total_revenue), c: 'text-emerald-400' },
+      ].map(s => `<div class="app-card rounded-2xl p-3.5"><div class="text-[11px] text-slate-400">${s.l}</div><div class="text-base font-extrabold ${s.c}">${s.v}</div></div>`).join('');
+
+      const utrEl = document.getElementById('pending-utr-list');
+      utrEl.innerHTML = state.pendingUtrs.length ? state.pendingUtrs.map(u => `
+        <div class="p-3 rounded-xl bg-slate-900 border border-amber-500/30 flex items-center justify-between gap-2 text-xs">
+          <div><div class="font-bold text-white">${fmt(u.amount_inr)} · User <code>${u.user_id}</code></div><code class="text-amber-300">${esc(u.utr)}</code></div>
+          <div class="flex gap-1.5">
+            <button type="button" data-app="${esc(u.order_id)}" class="utr-app px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Approve</button>
+            <button type="button" data-rej="${esc(u.order_id)}" class="utr-rej px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-bold">Reject</button>
+          </div>
+        </div>
+      `).join('') : '<div class="text-xs text-slate-400">No pending UTRs.</div>';
+
+      document.querySelectorAll('.utr-app').forEach(b => b.addEventListener('click', async () => {
+        if (state.connected) {
+          try { await adminApi('/api/admin/paytm/approve', 'POST', { order_id: b.dataset.app }); await syncAdmin(); return showToast('Approved!', 'success'); }
+          catch (err) { return showToast(err.message, 'error'); }
+        }
+        state.pendingUtrs = state.pendingUtrs.filter(x => x.order_id !== b.dataset.app);
+        renderAll(); showToast('Approved!', 'success');
+      }));
+      document.querySelectorAll('.utr-rej').forEach(b => b.addEventListener('click', async () => {
+        if (state.connected) {
+          try { await adminApi('/api/admin/paytm/reject', 'POST', { order_id: b.dataset.rej }); await syncAdmin(); return showToast('Rejected.', 'error'); }
+          catch (err) { return showToast(err.message, 'error'); }
+        }
+        state.pendingUtrs = state.pendingUtrs.filter(x => x.order_id !== b.dataset.rej);
+        renderAll(); showToast('Rejected.', 'error');
+      }));
+
+      document.getElementById('admin-products-list').innerHTML = state.products.map(p => `
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs">
+          <div>
+            <div class="font-bold text-white">${esc(p.panel)} · ${esc(p.name)}</div>
+            <div class="text-slate-400">${fmt(p.price)} / Reseller ${fmt(p.resellerPrice)} · ${p.autoGen ? `⚡ ${esc(p.prefix)}` : 'Manual'}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-md ${p.isActive ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${p.isActive ? 'Active' : 'Hidden'}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('admin-tickets-list').innerHTML = state.tickets.length ? state.tickets.map(t => `
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2 text-xs">
+          <div><div class="font-bold text-white">Ticket #${t.id} (User ${t.user_id})</div><div class="text-slate-300">${esc(t.message)}</div></div>
+          <button type="button" data-close-t="${t.id}" class="t-close px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-bold">Close</button>
+        </div>
+      `).join('') : '<div class="text-xs text-slate-400">No open tickets.</div>';
+
+      document.querySelectorAll('.t-close').forEach(b => b.addEventListener('click', async () => {
+        const tid = Number(b.dataset.closeT);
+        if (state.connected) {
+          try { await adminApi('/api/admin/tickets/close', 'POST', { ticket_id: tid }); await syncAdmin(); return showToast('Ticket closed!', 'success'); }
+          catch (err) { return showToast(err.message, 'error'); }
+        }
+        state.tickets = state.tickets.filter(x => x.id !== tid);
+        renderAll();
+      }));
+
+      renderUsers();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    renderAll();
+    syncAdmin();
+  </script>
+</body>
+</html>
